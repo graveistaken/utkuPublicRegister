@@ -11,11 +11,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.format.DateFormat;
+import android.widget.EditText;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
-
-import java.util.Date;
 
 public class MainActivity extends Activity {
     private Switch toggle;
@@ -36,6 +35,27 @@ public class MainActivity extends Activity {
             Alarm.setEnabled(this, on);
             refresh();
         });
+        findViewById(R.id.test).setOnClickListener(v -> test());
+    }
+
+    /** Rings once after the given seconds; afterwards the normal 5 / 45 min cycle continues. */
+    private void test() {
+        long sec;
+        try {
+            sec = Long.parseLong(((EditText) findViewById(R.id.seconds)).getText().toString());
+        } catch (NumberFormatException e) {
+            sec = 0;
+        }
+        if (sec < 1) {
+            Toast.makeText(this, "Geçerli bir saniye gir", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!permissionsOk()) return;
+        toggle.setChecked(true);
+        Alarm.stopRinging(this);
+        Alarm.schedule(this, sec * 1000);
+        refresh();
+        Toast.makeText(this, sec + " sn sonra çalacak", Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -46,7 +66,7 @@ public class MainActivity extends Activity {
 
     private void refresh() {
         status.setText(Alarm.enabled(this)
-                ? "Sonraki alarm: " + DateFormat.getTimeFormat(this).format(new Date(Alarm.next(this)))
+                ? "Sonraki alarm: " + DateFormat.format("HH:mm:ss", Alarm.next(this))
                 : "Alarm kapalı");
     }
 
